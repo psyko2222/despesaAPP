@@ -1,0 +1,90 @@
+name: Compilar APK Android (Despesas)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versão da app (opcional, ex: 1.0.0)'
+        required: false
+        default: '1.0.0'
+  push:
+    branches:
+      - main
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build-apk:
+    name: Gerar APK Android (Capacitor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Android Platform 35 e Build Tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Cache do Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android-app/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Instalar dependências Capacitor e gerar projeto Android
+        working-directory: android-app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+
+      - name: Aplicar ícones, splash screens e configurações Android
+        run: |
+          python3 -m venv /tmp/apk-venv
+          /tmp/apk-venv/bin/pip install --quiet pillow
+          /tmp/apk-venv/bin/python android-app/scripts/configure_android.py
+
+      - name: Compilar APK Debug
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Publicar APK como artefacto para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: despesas-android-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Resumo da compilação
+        run: |
+          APK_PATH="android-app/android/app/build/outputs/apk/debug/app-debug.apk"
+          SIZE=$(du -h "$APK_PATH" | cut -f1)
+          echo "### ✅ APK compilado com sucesso!" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Ficheiro:** \`app-debug.apk\` ($SIZE)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL da app:** \`https://despesa-app.vercel.app\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Download:** No fundo desta página, secção **Artifacts > despesas-android-apk**." >> "$GITHUB_STEP_SUMMARY"

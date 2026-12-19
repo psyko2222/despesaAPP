@@ -1,0 +1,19 @@
+{
+  "appId": "pt.despesas.app",
+  "appName": "Despesas",
+  "webDir": "www",
+  "server": {
+    "url": "https://despesa-app.vercel.app",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "despesa-app.vercel.app"
+    ],
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#2563eb",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

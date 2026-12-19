@@ -1,0 +1,17 @@
+{
+  "name": "despesas-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicação Android (Capacitor) da app Despesas — aponta para https://despesa-app.vercel.app sem alterar a Web App nem a base de dados.",
+  "scripts": {
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}

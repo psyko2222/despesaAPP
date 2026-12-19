@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Despesas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #1d4ed8 0%, #0f172a 100%);
+      color: #f8fafc;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      padding: 32px 24px;
+      backdrop-filter: blur(10px);
+    }
+    .icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      background: #0022a8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: 800;
+      color: #22c55e;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 24px;
+    }
+    button {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 12px;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.9; }
+    .status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">$</div>
+    <h1>Sem ligação à internet</h1>
+    <p>Não foi possível ligar ao servidor da app Despesas. Verifique a sua ligação Wi-Fi ou dados móveis e tente novamente.</p>
+    <button id="retryBtn" type="button">Tentar novamente</button>
+    <div id="status" class="status"></div>
+  </div>
+  <script>
+    const APP_URL = 'https://despesa-app.vercel.app';
+    const statusEl = document.getElementById('status');
+    const retryBtn = document.getElementById('retryBtn');
+
+    function tryConnect() {
+      statusEl.textContent = 'A tentar ligar...';
+      window.location.replace(APP_URL);
+    }
+
+    retryBtn.addEventListener('click', tryConnect);
+    window.addEventListener('online', tryConnect);
+  </script>
+</body>
+</html>
