@@ -10,14 +10,18 @@ Não modifica nenhum ficheiro fora de android-app/android/.
 
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = ROOT.parent
-ANDROID_RES = ROOT / "android" / "app" / "src" / "main" / "res"
-MANIFEST_PATH = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+ANDROID_MAIN = ROOT / "android" / "app" / "src" / "main"
+ANDROID_RES = ANDROID_MAIN / "res"
+ANDROID_JAVA = ANDROID_MAIN / "java"
+NATIVE_SRC = ROOT / "native"
+MANIFEST_PATH = ANDROID_MAIN / "AndroidManifest.xml"
 ICON_SRC = REPO_ROOT / "frontend" / "public" / "icon-512.png"
 
 MIPMAP_SIZES = {
@@ -197,6 +201,29 @@ def generate_icons_and_splashes(bg_color: tuple[int, int, int], bg_hex: str) -> 
     print(f"[OK] Ícones e splash screens gerados com fundo {bg_hex}.")
 
 
+def copy_native_widget_files() -> None:
+    native_java = NATIVE_SRC / "java"
+    native_res = NATIVE_SRC / "res"
+
+    if native_java.exists():
+        for src_file in native_java.rglob("*"):
+            if src_file.is_file():
+                rel = src_file.relative_to(native_java)
+                dest = ANDROID_JAVA / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, dest)
+        print("[OK] Ficheiros Java nativos (MainActivity + widgets) copiados.")
+
+    if native_res.exists():
+        for src_file in native_res.rglob("*"):
+            if src_file.is_file():
+                rel = src_file.relative_to(native_res)
+                dest = ANDROID_RES / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, dest)
+        print("[OK] Recursos XML dos widgets (layouts, drawables, info) copiados.")
+
+
 def configure_manifest() -> None:
     if not MANIFEST_PATH.exists():
         print(f"[ERRO] AndroidManifest.xml não encontrado em {MANIFEST_PATH}")
@@ -218,8 +245,44 @@ def configure_manifest() -> None:
             1,
         )
 
+    # Registar os dois widgets nativos (idempotente)
+    widget_receivers = """
+        <receiver
+            android:name=".DailyExpensesWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_daily_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="pt.despesas.app.WIDGET_SWITCH_TAB" />
+                <action android:name="pt.despesas.app.WIDGET_DAILY_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_expenses_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CycleSummaryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_cycle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="pt.despesas.app.WIDGET_CYCLE_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cycle_summary_info" />
+        </receiver>
+    """
+
+    if "DailyExpensesWidgetProvider" not in content:
+        if "</application>" not in content:
+            print("[ERRO] Tag </application> não encontrada no AndroidManifest.xml")
+            sys.exit(1)
+        content = content.replace("</application>", widget_receivers + "\n    </application>", 1)
+
     MANIFEST_PATH.write_text(content, encoding="utf-8")
-    print("[OK] AndroidManifest.xml atualizado (HTTPS estrito).")
+    print("[OK] AndroidManifest.xml atualizado (HTTPS estrito + 2 widgets).")
 
 
 def configure_strings() -> None:
@@ -237,6 +300,20 @@ def configure_strings() -> None:
         '<string name="title_activity_main">Despesas</string>',
         content,
     )
+
+    widget_strings = {
+        "widget_daily_label": "Despesas (Por Dia)",
+        "widget_daily_desc": "Despesas cobradas no dia útil anterior, hoje e próximo dia útil por abas.",
+        "widget_cycle_label": "Despesas (Resumo do Ciclo)",
+        "widget_cycle_desc": "Mostra o que falta pagar e o que já foi pago até à data de hoje.",
+    }
+    additions = []
+    for key, val in widget_strings.items():
+        if f'name="{key}"' not in content:
+            additions.append(f'    <string name="{key}">{val}</string>')
+    if additions:
+        content = content.replace("</resources>", "\n".join(additions) + "\n</resources>", 1)
+
     strings_path.write_text(content, encoding="utf-8")
     print("[OK] strings.xml atualizado.")
 
@@ -252,6 +329,7 @@ def main() -> None:
         bg_color = (0, 34, 168)
     bg_hex = f"#{bg_color[0]:02x}{bg_color[1]:02x}{bg_color[2]:02x}"
 
+    copy_native_widget_files()
     generate_icons_and_splashes(bg_color, bg_hex)
     configure_manifest()
     configure_strings()

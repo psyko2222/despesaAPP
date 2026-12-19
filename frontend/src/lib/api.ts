@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { AuthResponse, User, Expense, Settings, AccountShare, SharesResponse, StatisticsSummaryResponse, Saving, SavingTransaction } from '@/types';
+import { refreshAndroidWidgets, syncAndroidWidgetToken } from '@/lib/utils';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -19,9 +20,14 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 errors
+// Handle responses and 401 errors
 api.interceptors.response.use(
   (response) => {
+    const method = (response.config?.method || '').toLowerCase();
+    const url = response.config?.url || '';
+    if (['post', 'put', 'patch', 'delete'].includes(method) && url.includes('/expenses')) {
+      refreshAndroidWidgets();
+    }
     return response;
   },
   (error) => {
@@ -30,6 +36,7 @@ api.interceptors.response.use(
       localStorage.removeItem('user');
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
+      syncAndroidWidgetToken(null);
       if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
         window.location.href = '/login';
       }

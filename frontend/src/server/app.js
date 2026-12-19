@@ -33,6 +33,7 @@ app.use('/api/reminders', require('./routes/reminders'));
 app.use('/api/google', require('./routes/google'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/savings', require('./routes/savings'));
+app.use('/api/widget', require('./routes/widget'));
 
 // Health check
 app.get(['/health', '/api/health'], (req, res) => {

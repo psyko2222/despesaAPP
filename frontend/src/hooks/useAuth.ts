@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { authAPI } from '@/lib/api';
+import { syncAndroidWidgetToken } from '@/lib/utils';
 import { User } from '@/types';
 
 export function useAuth() {
@@ -21,11 +22,13 @@ export function useAuth() {
 
       const response = await authAPI.me();
       setUser(response.data);
+      syncAndroidWidgetToken(token);
     } catch (err) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
+      syncAndroidWidgetToken(null);
       setError('Session expired');
     } finally {
       setLoading(false);
@@ -40,6 +43,7 @@ export function useAuth() {
       const storage = rememberMe ? localStorage : sessionStorage;
       storage.setItem('token', response.data.token);
       storage.setItem('user', JSON.stringify(response.data.user));
+      syncAndroidWidgetToken(response.data.token);
       setUser(response.data.user);
       return response.data;
     } catch (err: any) {
@@ -64,6 +68,7 @@ export function useAuth() {
     localStorage.removeItem('user');
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
+    syncAndroidWidgetToken(null);
     setUser(null);
   };
 

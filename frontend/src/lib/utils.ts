@@ -196,3 +196,28 @@ export function isStandaloneApp(): boolean {
 
   return isCapacitorNative || isDisplayStandalone || isIosStandalone;
 }
+
+// Optional bridge helpers for native Android widgets (no-op on web browsers)
+export function syncAndroidWidgetToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const bridge = (window as any).AndroidWidget;
+    if (!bridge) return;
+    if (token) {
+      bridge.setToken?.(token);
+    } else {
+      bridge.clearToken?.();
+    }
+  } catch {
+    // Ignore bridge errors silently
+  }
+}
+
+export function refreshAndroidWidgets(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    (window as any).AndroidWidget?.refreshWidgets?.();
+  } catch {
+    // Ignore bridge errors silently
+  }
+}
