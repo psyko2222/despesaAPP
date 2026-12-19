@@ -11,6 +11,7 @@ import { Bell, BellOff, CheckCircle2, AlertCircle, Send, Loader2, Sun, Moon, Mon
 import { InstallGuideModal } from '@/components/InstallGuideModal';
 import { SharesScreen } from '@/components/SharesScreen';
 import { Settings } from '@/types';
+import { isStandaloneApp } from '@/lib/utils';
 
 const SETTINGS_TABS = [
   { id: 0, label: 'Notificações', icon: Bell, desc: 'Lembretes e avisos' },
@@ -69,15 +70,18 @@ export function SettingsScreen() {
     setTheme(savedTheme);
 
     if (typeof window !== 'undefined') {
-      setIsStandalone(window.matchMedia('(display-mode: standalone)').matches);
+      const standalone = isStandaloneApp();
+      setIsStandalone(standalone);
 
-      const handleBeforeInstall = (e: any) => {
-        e.preventDefault();
-        setInstallPrompt(e);
-      };
+      if (!standalone) {
+        const handleBeforeInstall = (e: any) => {
+          e.preventDefault();
+          setInstallPrompt(e);
+        };
 
-      window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-      return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+        window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+        return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      }
     }
   }, []);
 

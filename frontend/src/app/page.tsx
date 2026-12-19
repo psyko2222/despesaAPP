@@ -19,7 +19,7 @@ import { MonthPickerModal } from '@/components/MonthPickerModal';
 import { InstallGuideModal } from '@/components/InstallGuideModal';
 import { ChartsModal } from '@/components/ChartsModal';
 import { NotificationsModal } from '@/components/NotificationsModal';
-import { formatMoney, formatDate, currentFinancialPeriodMonth, getNextMonth, getPreviousMonth, getFinancialPeriodDisplay, recurrenceLabel, getPaymentDeadlines, financialPeriod, formatAmount } from '@/lib/utils';
+import { formatMoney, formatDate, currentFinancialPeriodMonth, getNextMonth, getPreviousMonth, getFinancialPeriodDisplay, recurrenceLabel, getPaymentDeadlines, financialPeriod, formatAmount, isStandaloneApp } from '@/lib/utils';
 import { exportMonthlyReportPdf, exportRecurringExpensesPdf } from '@/lib/pdfExport';
 import { expensesAPI, sharesAPI } from '@/lib/api';
 import { Expense, AccountShare } from '@/types';
@@ -210,10 +210,10 @@ export default function HomePage() {
     }
   }, [user, currentMonth, selectedAccount]);
 
-  // Onboarding: popup de instalação no primeiro login
+  // Onboarding: popup de instalação no primeiro login (apenas no browser)
   useEffect(() => {
     if (user && typeof window !== 'undefined') {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+      const isStandalone = isStandaloneApp();
       const hasSeen = localStorage.getItem('has_seen_install_guide');
       if (!hasSeen && !isStandalone) {
         const timer = setTimeout(() => {
@@ -226,7 +226,7 @@ export default function HomePage() {
 
   // Capturar evento de instalação nativa do browser (PWA)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !isStandaloneApp()) {
       const handleBeforeInstall = (e: any) => {
         e.preventDefault();
         setInstallPrompt(e);

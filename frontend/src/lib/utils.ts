@@ -168,3 +168,20 @@ export function formatAmount(amountCents: number, fixedAmount: number): string {
   }
   return formatMoney(amountCents);
 }
+
+// Detects if running as an installed PWA or native Capacitor app (APK)
+export function isStandaloneApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as any;
+  const nav = window.navigator as any;
+  const isCapacitorNative = Boolean(
+    win.Capacitor?.isNativePlatform?.() ||
+    win.Capacitor?.getPlatform?.() === 'android' ||
+    win.Capacitor?.getPlatform?.() === 'ios'
+  );
+  const isAndroidWebView = /; wv\)/i.test(window.navigator.userAgent || '');
+  const isDisplayStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const isIosStandalone = nav.standalone === true;
+
+  return isCapacitorNative || isAndroidWebView || isDisplayStandalone || isIosStandalone;
+}
