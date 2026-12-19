@@ -281,8 +281,38 @@ def configure_manifest() -> None:
             sys.exit(1)
         content = content.replace("</application>", widget_receivers + "\n    </application>", 1)
 
+    # Registar o widget unificado + serviço de lista com scroll (idempotente)
+    unified_block = """
+        <service
+            android:name=".DailyExpensesRemoteViewsService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <receiver
+            android:name=".UnifiedDespesasWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_unified_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="pt.despesas.app.UNIFIED_PREV_SLIDE" />
+                <action android:name="pt.despesas.app.UNIFIED_NEXT_SLIDE" />
+                <action android:name="pt.despesas.app.UNIFIED_SET_SLIDE" />
+                <action android:name="pt.despesas.app.UNIFIED_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_unified_info" />
+        </receiver>
+    """
+
+    if "UnifiedDespesasWidgetProvider" not in content:
+        if "</application>" not in content:
+            print("[ERRO] Tag </application> não encontrada no AndroidManifest.xml")
+            sys.exit(1)
+        content = content.replace("</application>", unified_block + "\n    </application>", 1)
+
     MANIFEST_PATH.write_text(content, encoding="utf-8")
-    print("[OK] AndroidManifest.xml atualizado (HTTPS estrito + 2 widgets).")
+    print("[OK] AndroidManifest.xml atualizado (HTTPS estrito + widgets + serviço com scroll).")
 
 
 def configure_strings() -> None:
@@ -302,6 +332,8 @@ def configure_strings() -> None:
     )
 
     widget_strings = {
+        "widget_unified_label": "Despesas (Painel Completo)",
+        "widget_unified_desc": "Widget único com navegação entre dia anterior, hoje, próximo dia (com scroll) e resumo do ciclo.",
         "widget_daily_label": "Despesas (Por Dia)",
         "widget_daily_desc": "Despesas cobradas no dia útil anterior, hoje e próximo dia útil por abas.",
         "widget_cycle_label": "Despesas (Resumo do Ciclo)",

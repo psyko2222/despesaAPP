@@ -25,10 +25,19 @@ public class WidgetRepository {
     public static final String KEY_LAST_FETCH_MS = "last_fetch_ms";
     public static final String KEY_LAST_ERROR = "last_error";
     public static final String KEY_ACTIVE_TAB = "daily_active_tab";
+    public static final String KEY_UNIFIED_SLIDE = "unified_active_slide";
 
     public static final String TAB_PREV = "prev";
     public static final String TAB_TODAY = "today";
     public static final String TAB_NEXT = "next";
+
+    // Slides do widget unificado Despesas:
+    // 0 = Dia útil anterior | 1 = Hoje | 2 = Próximo dia útil | 3 = Resumo do ciclo
+    public static final int SLIDE_PREV = 0;
+    public static final int SLIDE_TODAY = 1;
+    public static final int SLIDE_NEXT = 2;
+    public static final int SLIDE_CYCLE = 3;
+    public static final int SLIDE_COUNT = 4;
 
     private static final String SUMMARY_URL = "https://despesa-app.vercel.app/api/widget/summary";
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
@@ -77,6 +86,38 @@ public class WidgetRepository {
         prefs(context).edit().putString(KEY_ACTIVE_TAB, normalized).apply();
     }
 
+    public static int getUnifiedSlide(Context context) {
+        int slide = prefs(context).getInt(KEY_UNIFIED_SLIDE, SLIDE_TODAY);
+        if (slide < 0 || slide >= SLIDE_COUNT) return SLIDE_TODAY;
+        return slide;
+    }
+
+    public static void setUnifiedSlide(Context context, int slide) {
+        int normalized = ((slide % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
+        prefs(context).edit().putInt(KEY_UNIFIED_SLIDE, normalized).apply();
+    }
+
+    public static String slideToDayKey(int slide) {
+        if (slide == SLIDE_PREV) return TAB_PREV;
+        if (slide == SLIDE_NEXT) return TAB_NEXT;
+        return TAB_TODAY;
+    }
+
+    public static void saveWidgetSize(Context context, int widgetId, int minW, int minH) {
+        prefs(context).edit()
+                .putInt("w_" + widgetId, minW)
+                .putInt("h_" + widgetId, minH)
+                .apply();
+    }
+
+    public static int getSavedWidth(Context context, int widgetId, int fallback) {
+        return prefs(context).getInt("w_" + widgetId, fallback);
+    }
+
+    public static int getSavedHeight(Context context, int widgetId, int fallback) {
+        return prefs(context).getInt("h_" + widgetId, fallback);
+    }
+
     public static JSONObject getCachedSummary(Context context) {
         String raw = prefs(context).getString(KEY_CACHE_JSON, null);
         if (raw == null || raw.isEmpty()) return null;
@@ -121,7 +162,6 @@ public class WidgetRepository {
                 int code = conn.getResponseCode();
                 if (code == 200) {
                     String body = readStream(conn.getInputStream());
-                    // Validar JSON antes de gravar
                     new JSONObject(body);
                     prefs(appCtx).edit()
                             .putString(KEY_CACHE_JSON, body)
@@ -132,7 +172,7 @@ public class WidgetRepository {
                     prefs(appCtx).edit()
                             .remove(KEY_TOKEN)
                             .remove(KEY_CACHE_JSON)
-                            .putString(KEY_LAST_ERROR, "Sessão expirada. Abra a app para entrar.")
+                            .putString(KEY_LAST_ERROR, "Sessão expirada. Toque em ↗ para entrar.")
                             .apply();
                 } else {
                     prefs(appCtx).edit()
@@ -156,6 +196,11 @@ public class WidgetRepository {
     public static void redrawAllWidgets(Context context) {
         Context appCtx = context.getApplicationContext();
         AppWidgetManager manager = AppWidgetManager.getInstance(appCtx);
+
+        int[] unifiedIds = manager.getAppWidgetIds(new ComponentName(appCtx, UnifiedDespesasWidgetProvider.class));
+        if (unifiedIds != null && unifiedIds.length > 0) {
+            UnifiedDespesasWidgetProvider.updateWidgets(appCtx, manager, unifiedIds);
+        }
 
         int[] dailyIds = manager.getAppWidgetIds(new ComponentName(appCtx, DailyExpensesWidgetProvider.class));
         if (dailyIds != null && dailyIds.length > 0) {

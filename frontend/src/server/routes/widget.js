@@ -80,7 +80,7 @@ function buildDayBucket(utcDate, rows) {
     count: items.length,
     unpaidCount,
     totalCents,
-    items: items.slice(0, 10).map(r => ({
+    items: items.slice(0, 50).map(r => ({
       id: r.id,
       description: r.description,
       amountCents: Number(r.amount_cents) || 0,
