@@ -11,7 +11,7 @@ import { Bell, BellOff, CheckCircle2, AlertCircle, Send, Loader2, Sun, Moon, Mon
 import { InstallGuideModal } from '@/components/InstallGuideModal';
 import { SharesScreen } from '@/components/SharesScreen';
 import { Settings } from '@/types';
-import { isStandaloneApp } from '@/lib/utils';
+import { isStandaloneApp, isNativeAndroidApp } from '@/lib/utils';
 
 const SETTINGS_TABS = [
   { id: 0, label: 'Notificações', icon: Bell, desc: 'Lembretes e avisos' },
@@ -62,6 +62,7 @@ export function SettingsScreen() {
   // PWA install prompt
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [isNativeApp, setIsNativeApp] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
 
   useEffect(() => {
@@ -70,7 +71,9 @@ export function SettingsScreen() {
     setTheme(savedTheme);
 
     if (typeof window !== 'undefined') {
+      const nativeApp = isNativeAndroidApp();
       const standalone = isStandaloneApp();
+      setIsNativeApp(nativeApp);
       setIsStandalone(standalone);
 
       if (!standalone) {
@@ -822,54 +825,74 @@ export function SettingsScreen() {
 
             {/* Secção de Instalação como App / PWA */}
             <div className="pt-4 border-t border-gray-200 dark:border-gray-800 space-y-3">
-              <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                <Laptop className="w-4 h-4 text-primary-600 dark:text-primary-400" />
-                <span>Instalação no Computador ou Telemóvel</span>
-              </label>
-              {isStandalone ? (
-                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-2.5">
-                  <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-semibold">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                    <span>A aplicação já se encontra instalada e a correr como app autónoma!</span>
+              {isNativeApp ? (
+                <>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Aplicação Android</span>
+                  </label>
+                  <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-1.5">
+                    <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-semibold">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                      <span>Está a utilizar a aplicação Android instalada.</span>
+                    </div>
+                    <p className="text-xs text-emerald-700/90 dark:text-emerald-300/80 pl-7">
+                      As atualizações são aplicadas automaticamente sempre que abre a app. Para aceder no computador ou iPhone, abra <strong>despesa-app.vercel.app</strong> no browser.
+                    </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowGuideModal(true)}
-                    className="flex items-center gap-2 text-xs h-8"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>Ver Instruções de Instalação para outros aparelhos</span>
-                  </Button>
-                </div>
+                </>
               ) : (
-                <div className="p-3.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3">
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Pode instalar esta aplicação no seu <strong>PC (Windows/Mac)</strong> ou <strong>Telemóvel (Android/iPhone)</strong> para que abra numa janela própria, sem a barra do navegador, com o seu próprio ícone no ambiente de trabalho ou menu iniciar.
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {installPrompt && (
+                <>
+                  <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                    <Laptop className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                    <span>Instalação no Computador ou Telemóvel</span>
+                  </label>
+                  {isStandalone ? (
+                    <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-2.5">
+                      <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-semibold">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                        <span>A aplicação já se encontra instalada e a correr como app autónoma!</span>
+                      </div>
                       <Button
                         type="button"
-                        onClick={handleInstallApp}
-                        className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-xs sm:text-sm"
+                        variant="outline"
+                        onClick={() => setShowGuideModal(true)}
+                        className="flex items-center gap-2 text-xs h-8"
                       >
-                        <Download className="w-4 h-4" />
-                        <span>Instalar Agora</span>
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Ver Instruções de Instalação para outros aparelhos</span>
                       </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowGuideModal(true)}
-                      className="flex items-center justify-center gap-2 text-xs sm:text-sm"
-                    >
-                      <BookOpen className="w-4 h-4" />
-                      <span>Instruções de Instalação</span>
-                    </Button>
-                  </div>
-                </div>
+                    </div>
+                  ) : (
+                    <div className="p-3.5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3">
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                        Pode instalar esta aplicação no seu <strong>PC (Windows/Mac)</strong> ou <strong>Telemóvel (Android/iPhone)</strong> para que abra numa janela própria, sem a barra do navegador, com o seu próprio ícone no ambiente de trabalho ou menu iniciar.
+                      </p>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {installPrompt && (
+                          <Button
+                            type="button"
+                            onClick={handleInstallApp}
+                            className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-xs sm:text-sm"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Instalar Agora</span>
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowGuideModal(true)}
+                          className="flex items-center justify-center gap-2 text-xs sm:text-sm"
+                        >
+                          <BookOpen className="w-4 h-4" />
+                          <span>Instruções de Instalação</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </CardContent>

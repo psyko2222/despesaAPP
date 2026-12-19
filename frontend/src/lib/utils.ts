@@ -169,6 +169,18 @@ export function formatAmount(amountCents: number, fixedAmount: number): string {
   return formatMoney(amountCents);
 }
 
+// Detects if running inside the native Capacitor Android APK / WebView
+export function isNativeAndroidApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as any;
+  const isCapacitorAndroid = Boolean(
+    (win.Capacitor?.isNativePlatform?.() && win.Capacitor?.getPlatform?.() === 'android') ||
+    win.Capacitor?.getPlatform?.() === 'android'
+  );
+  const isAndroidWebView = /; wv\)/i.test(window.navigator.userAgent || '');
+  return isCapacitorAndroid || isAndroidWebView;
+}
+
 // Detects if running as an installed PWA or native Capacitor app (APK)
 export function isStandaloneApp(): boolean {
   if (typeof window === 'undefined') return false;
@@ -176,12 +188,11 @@ export function isStandaloneApp(): boolean {
   const nav = window.navigator as any;
   const isCapacitorNative = Boolean(
     win.Capacitor?.isNativePlatform?.() ||
-    win.Capacitor?.getPlatform?.() === 'android' ||
-    win.Capacitor?.getPlatform?.() === 'ios'
+    win.Capacitor?.getPlatform?.() === 'ios' ||
+    isNativeAndroidApp()
   );
-  const isAndroidWebView = /; wv\)/i.test(window.navigator.userAgent || '');
   const isDisplayStandalone = window.matchMedia('(display-mode: standalone)').matches;
   const isIosStandalone = nav.standalone === true;
 
-  return isCapacitorNative || isAndroidWebView || isDisplayStandalone || isIosStandalone;
+  return isCapacitorNative || isDisplayStandalone || isIosStandalone;
 }
